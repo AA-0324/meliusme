@@ -3,9 +3,9 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "REPLACE_WITH_ANDROID_PACKAGE_NAME",
+      "package_name": "com.meliusme.app",
       "sha256_cert_fingerprints": [
-        "REPLACE_WITH_APP_SIGNING_KEY_SHA256_FINGERPRINT"
+        "3C:3C:21:50:50:B1:1E:55:14:F6:2C:02:E6:F8:7B:93:C9:65:D8:15:D2:45:CC:23:B6:AE:31:F6:50:77:D2:EF"
       ]
     }
   }

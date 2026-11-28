@@ -2,3 +2,7 @@
 - [x] Await daily reset persistence and verify failure handling.
 - [x] Stop active and pending camera streams on close, switch and unmount.
 - [x] Run regression tests and verify the real reset and camera flow.
+- [x] Replace Android verification placeholders with the uploaded package and certificate.
+- [ ] Publish updated website verification — awaiting publication.
+- [ ] Confirm Google Play app-signing SHA-256 certificate — awaiting Play Console setup.
+- [ ] Configure Play product and RevenueCat, then test purchase and restore — awaiting external account setup and Play installation.
