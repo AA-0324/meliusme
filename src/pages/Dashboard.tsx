@@ -1,19 +1,22 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { useApp } from '@/contexts/AppContext';
 import { ProBadge } from '@/components/ProBadge';
-import { ProUpgradeModal } from '@/components/ProUpgradeModal';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
 import { PageTransition } from '@/components/PageTransition';
 import { Meal } from '@/lib/db';
 import { TrendingUp, Calendar, Flame, Lock, Beef, Apple, Candy, Settings2 } from 'lucide-react';
 import { ProgressRing } from '@/components/ProgressRing';
 import { staggerContainer, fadeUpBounce } from '@/lib/motion';
-import { TrendCharts } from '@/components/TrendCharts';
+import { DeferredRender } from '@/components/DeferredRender';
+
+const TrendCharts = lazy(() => import('@/components/TrendCharts').then(m => ({ default: m.TrendCharts })));
+const CalorieChart = lazy(() => import('@/components/DashboardCharts').then(m => ({ default: m.CalorieChart })));
+const MealTypeChart = lazy(() => import('@/components/DashboardCharts').then(m => ({ default: m.MealTypeChart })));
+const DashboardLayoutEditor = lazy(() => import('@/components/DashboardLayoutEditor').then(m => ({ default: m.DashboardLayoutEditor })));
+const ProUpgradeModal = lazy(() => import('@/components/ProUpgradeModal').then(m => ({ default: m.ProUpgradeModal })));
 import { StreakTracker } from '@/components/StreakTracker';
 import { NutritionScore } from '@/components/NutritionScore';
-import { DashboardLayoutEditor } from '@/components/DashboardLayoutEditor';
 import { calculateNutritionScore, getDashboardLayout, DashboardWidget, getStreaksData, StreaksData, updateStreaksData } from '@/lib/proFeatures';
 import { groupMealsByDate, getDailyTotals, sumMeals } from '@/lib/nutrition';
 import { todayKey, toDateKey } from '@/lib/date';
@@ -31,6 +34,7 @@ export default function Dashboard() {
   const { meals, settings, isPro, hasProFeature, animationsEnabled } = useApp();
   const [showProModal, setShowProModal] = useState(false);
   const [showLayoutEditor, setShowLayoutEditor] = useState(false);
+  const layoutEditorLoaded = useRef(false);
   const [dashboardFilter, setDashboardFilter] = useState<DashboardFilter>('7days');
   const [dashboardLayout, setDashboardLayout] = useState<DashboardWidget[]>([]);
   const [streaksData, setStreaksData] = useState<StreaksData>({ loggingStreak: 0, calorieTargetStreak: 0, proteinGoalStreak: 0, lastLoggingDate: null, lastCalorieDate: null, lastProteinDate: null });
@@ -297,18 +301,9 @@ export default function Dashboard() {
             {filterDays > 7 && <span className="text-xs text-muted-foreground">(weekly avg)</span>}
           </div>
           <div className="h-48">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} domain={[0, maxCalories]} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '12px', padding: '8px 12px' }}
-                  labelStyle={{ fontWeight: 'bold' }}
-                  formatter={(value: number) => [`${value} cal`, filterDays > 7 ? 'Avg Calories' : 'Calories']}
-                />
-                <Bar dataKey="calories" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} animationDuration={1200} animationEasing="ease-out" />
-              </BarChart>
-            </ResponsiveContainer>
+            <DeferredRender className="h-full" fallback={<div className="h-full bg-secondary/30 rounded-xl" aria-label="Loading calorie chart" />}>
+              <CalorieChart chartData={chartData} maxCalories={maxCalories} filterDays={filterDays} />
+            </DeferredRender>
           </div>
           <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
             <div className="w-3 h-0.5 bg-primary" />
@@ -339,19 +334,9 @@ export default function Dashboard() {
                   animate={{ scale: 1, rotate: 0, opacity: 1 }}
                   transition={{ delay: 0.3, type: 'spring', damping: 12 }}
                 >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie data={mealsByType} cx="50%" cy="50%" innerRadius={30} outerRadius={55} paddingAngle={0} strokeWidth={0} dataKey="value" animationDuration={1200} animationEasing="ease-out">
-                        {mealsByType.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '12px', padding: '8px 12px' }}
-                        formatter={(value: number) => [`${value} cal`, '']}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <DeferredRender className="h-full" fallback={<div className="h-full rounded-full bg-secondary/30" aria-label="Loading meal chart" />}>
+                    <MealTypeChart mealsByType={mealsByType} />
+                  </DeferredRender>
                 </motion.div>
                 <div className="flex-1 grid grid-cols-2 gap-2 w-full">
                   {mealsByType.map((entry, i) => (
@@ -475,20 +460,21 @@ export default function Dashboard() {
     ) : null,
 
     'trends': () => isWidgetVisible('trends') ? (
-      <TrendCharts
-        key="trends"
-        meals={meals}
-        goals={settings.goals}
-        isPro={hasProFeature('trend_charts')}
-        onUpgradeClick={() => setShowProModal(true)}
-        animationsEnabled={animationsEnabled}
-      />
+      <DeferredRender key="trends" fallback={<div className="mx-6 mb-6 h-80 bg-card border border-border rounded-3xl" aria-label="Loading trends" />}>
+        <TrendCharts
+          meals={meals}
+          goals={settings.goals}
+          isPro={hasProFeature('trend_charts')}
+          onUpgradeClick={() => setShowProModal(true)}
+          animationsEnabled={animationsEnabled}
+        />
+      </DeferredRender>
     ) : null,
   };
 
   // Order widgets based on layout for Pro users
   const orderedWidgetIds = canCustomizeLayout
-    ? dashboardLayout.sort((a, b) => a.order - b.order).map(w => w.id)
+    ? [...dashboardLayout].sort((a, b) => a.order - b.order).map(w => w.id)
     : ['stats', 'goals', 'weekly-chart', 'meal-type', 'averages', 'streaks', 'nutrition-score', 'trends'];
 
   return (
@@ -540,7 +526,7 @@ export default function Dashboard() {
               initial={noMotion ? false : { opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               whileTap={{ scale: 0.9 }}
-              onClick={() => setShowLayoutEditor(true)}
+              onClick={() => { layoutEditorLoaded.current = true; setShowLayoutEditor(true); }}
               className="p-2.5 rounded-xl bg-secondary/50 hover:bg-secondary transition-colors flex-shrink-0"
               title="Customize layout"
             >
@@ -557,12 +543,14 @@ export default function Dashboard() {
         })}
       </motion.div>
 
-      <ProUpgradeModal open={showProModal} onClose={() => setShowProModal(false)} />
-      <DashboardLayoutEditor
-        open={showLayoutEditor}
-        onClose={() => setShowLayoutEditor(false)}
-        onSave={setDashboardLayout}
-      />
+      <Suspense fallback={null}>
+        {showProModal && <ProUpgradeModal open={showProModal} onClose={() => setShowProModal(false)} />}
+        {layoutEditorLoaded.current && <DashboardLayoutEditor
+          open={showLayoutEditor}
+          onClose={() => setShowLayoutEditor(false)}
+          onSave={setDashboardLayout}
+        />}
+      </Suspense>
     </PageTransition>
   );
 }

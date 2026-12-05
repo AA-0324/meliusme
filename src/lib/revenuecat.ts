@@ -4,7 +4,10 @@
 // `VITE_REVENUECAT_PUBLIC_KEY` so the sandbox/test key and the production key
 // can differ per build. When no key is configured the module degrades to a
 // no-op: Pro simply stays unverified and the free app keeps working.
-import { Purchases, type CustomerInfo, type Package, type PurchasesError, ErrorCode } from '@revenuecat/purchases-js';
+import type { Purchases, CustomerInfo, Package, PurchasesError } from '@revenuecat/purchases-js';
+
+// The hosted checkout SDK is large; load it only for configured billing or a purchase.
+const loadSDK = () => import('@revenuecat/purchases-js');
 import { getEncrypted, setEncrypted } from './encryptedStorage';
 import {
   readEntitlementCache,
@@ -37,6 +40,7 @@ export function isRevenueCatConfigured(): boolean {
 export async function getOrCreateUserId(): Promise<string> {
   let userId = await getEncrypted(RC_USER_ID_KEY);
   if (!userId) {
+    const { Purchases } = await loadSDK();
     userId = Purchases.generateRevenueCatAnonymousAppUserId();
     await setEncrypted(RC_USER_ID_KEY, userId);
   }
@@ -57,7 +61,7 @@ export async function initRevenueCat(): Promise<Purchases | null> {
 
   initPromise = (async () => {
     try {
-      const appUserId = await getOrCreateUserId();
+      const [{ Purchases }, appUserId] = await Promise.all([loadSDK(), getOrCreateUserId()]);
       purchasesInstance = Purchases.configure({ apiKey: RC_API_KEY, appUserId });
       return purchasesInstance;
     } catch (error) {
@@ -187,9 +191,12 @@ export interface PurchaseResult {
 }
 
 export async function purchasePackage(pkg: Package): Promise<PurchaseResult> {
+  let cancellationCode: PurchasesError['errorCode'] | undefined;
   try {
     const rc = await getRevenueCatInstance();
     if (!rc) return { success: false, unavailable: true, error: 'Purchases are unavailable right now.' };
+    const { ErrorCode } = await loadSDK();
+    cancellationCode = ErrorCode.UserCancelledError;
     const { customerInfo } = await rc.purchase({ rcPackage: pkg });
 
     const hasPro = ENTITLEMENT_ID in customerInfo.entitlements.active;
@@ -197,7 +204,7 @@ export async function purchasePackage(pkg: Package): Promise<PurchaseResult> {
     return { success: hasPro, customerInfo };
   } catch (e: unknown) {
     const error = e as PurchasesError;
-    if (error?.errorCode === ErrorCode.UserCancelledError) {
+    if (cancellationCode !== undefined && error?.errorCode === cancellationCode) {
       return { success: false, cancelled: true };
     }
     console.error('[RevenueCat] Purchase failed:', error);

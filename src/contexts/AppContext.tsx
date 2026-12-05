@@ -6,8 +6,8 @@ import { getBodyProfile, saveBodyProfile, BodyProfile, getAutoGoals, deleteBodyP
 import { getStreakData, updateStreak, StreakData, getCurrentChallenge, Challenge, getEarnedBadges, Badge, awardBadge, addXP, LevelUpResult, TempProUnlock, getTempProUnlocks, getXPData, XPData, getDailyChallenges, rollbackDailyXP, validateStreakFreshness } from '@/lib/streaks';
 import { initEncryption } from '@/lib/crypto';
 import { getEncryptedJSON, setEncryptedJSON, removeEncrypted, getEncrypted, setEncrypted, migrateAllToEncrypted } from '@/lib/encryptedStorage';
-import { initRevenueCat, getProEntitlementState } from '@/lib/revenuecat';
-import { EMPTY_ENTITLEMENT, resolveEffectivePro, nextPersistedProStatus, writeEntitlementCache, type EntitlementState } from '@/lib/entitlement';
+import { getProEntitlementState } from '@/lib/revenuecat';
+import { EMPTY_ENTITLEMENT, resolveEffectivePro, nextPersistedProStatus, writeEntitlementCache, readEntitlementCache, resolveEntitlement, type EntitlementState } from '@/lib/entitlement';
 import { todayKey } from '@/lib/date';
 import { getDailyTotals, addTotals } from '@/lib/nutrition';
 import { getGoalFeedback } from '@/lib/goalFeedback';
@@ -183,24 +183,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         await migrateAllToEncrypted();
         await migratePlaintextMeals();
         
-        // Initialize RevenueCat
-        try {
-          await initRevenueCat();
-        } catch (rcError) {
-          console.warn('[RevenueCat] Init failed (non-blocking):', rcError);
-        }
-
-        const [s, profile, body, streakD, challenge, bdgs, allMeals, water, xp, unlocks] = await Promise.all([
+        const [s, profile, body, streakD, bdgs, allMeals, water, xp, unlocks, cachedEntitlement] = await Promise.all([
           getSettings(),
           getUserProfile(),
           getBodyProfile(),
-          getStreakData().then(() => validateStreakFreshness()),
-          getCurrentChallenge(),
+          validateStreakFreshness(),
           getEarnedBadges(),
           getAllMeals(),
           getWaterIntake(today),
           getXPData(),
           getTempProUnlocks(),
+          readEntitlementCache(),
         ]);
 
         let activeSettings = s;
@@ -210,6 +203,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setBodyProfile(body);
         setXpData(xp);
         setTempProUnlocks(unlocks);
+        setEntitlement(resolveEntitlement(null, cachedEntitlement));
         setStreak(streakD);
         setBadges(bdgs);
         setMeals(allMeals);
@@ -229,26 +223,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setSettingsState(updated);
           await setEncrypted('meliusme-pro-reset-v1.3', 'true');
         }
-
-        // RevenueCat is the source of truth for a verified entitlement. When it
-        // can't be reached we fall back to the cached answer so offline users
-        // keep the Pro UX they paid for. Revocation is deliberately left to the
-        // in-progress RevenueCat work — we only ever grant here.
-        try {
-          const state = await getProEntitlementState();
-          setEntitlement(state);
-          const persisted = nextPersistedProStatus(state, activeSettings.proStatus);
-          if (persisted !== activeSettings.proStatus) {
-            const updated = persisted
-              ? await saveSettings({ proStatus: true })
-              : await revokeProStatus();
-            activeSettings = updated;
-            setSettingsState(updated);
-          }
-        } catch (rcError) {
-          console.warn('[RevenueCat] Entitlement check failed (non-blocking):', rcError);
-        }
-
 
         // Apply auto-generated goals if the user has them but settings.goals is missing protein/fiber/sugar
         const autoGoals = await getAutoGoals();
@@ -341,13 +315,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Re-verify entitlement when the app returns to the foreground (TWA re-entry,
-  // tab restore). Never blocks and never revokes on a failed check.
+  // Remote verification starts only after local data and access checks are ready.
+  // Keep reward expiry, streak freshness and encryption in the critical path.
   useEffect(() => {
+    if (isLoading) return;
+    void refreshEntitlement();
     const onVisible = () => { if (!document.hidden) void refreshEntitlement(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [refreshEntitlement]);
+  }, [refreshEntitlement, isLoading]);
 
   const setPro = useCallback(async (enabled: boolean) => {
     // Keep the entitlement cache in step so a later offline launch agrees with

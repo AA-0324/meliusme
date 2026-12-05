@@ -1,3 +1,6 @@
 - All calendar-day keys must use local date helpers; UTC timestamps are reserved for exact instants, because users track nutrition by their local day.
 - Camera acquisition has one effect owner and invalidates pending requests on cleanup, because permission prompts can resolve after navigation.
 - Daily reset returns a promise that rejects on persistence failure; success UI awaits it, because uncommitted deletion must not appear successful.
+- Keep the RevenueCat Web SDK behind dynamic imports, because checkout must not add its download cost to basic app startup.
+- Remote entitlement verification starts after local startup; cached access, encryption migrations, streak freshness and temporary reward expiry remain checked before readiness to preserve existing access rules.
+- Dashboard chart libraries mount through DeferredRender and editors load on first opening, because offscreen and never-opened visuals must not spend startup CPU; keep opened editors mounted for closing animations.

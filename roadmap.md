@@ -1,8 +1,6 @@
-- [x] Verify local dates and rollover across midnight and timezone boundaries.
-- [x] Await daily reset persistence and verify failure handling.
-- [x] Stop active and pending camera streams on close, switch and unmount.
-- [x] Run regression tests and verify the real reset and camera flow.
-- [x] Replace Android verification placeholders with the uploaded package and certificate.
-- [ ] Publish updated website verification — awaiting publication.
+- [x] Load purchase screens and dashboard charts only when needed.
+- [x] Stop remote payment checks delaying locally stored app data; preserve encryption and reward checks.
+- [x] Verify startup, navigation, charts and existing functional tests.
+- [ ] Publish updated website — awaiting publication.
 - [ ] Confirm Google Play app-signing SHA-256 certificate — awaiting Play Console setup.
 - [ ] Configure Play product and RevenueCat, then test purchase and restore — awaiting external account setup and Play installation.

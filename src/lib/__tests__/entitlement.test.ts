@@ -24,8 +24,8 @@ describe('entitlement resolution', () => {
     expect(state).toMatchObject({ active: false, source: 'cached', stale: true });
   });
 
-  it('reports nothing when offline with no cache', () => {
-    expect(resolveEntitlement(null, null)).toEqual(EMPTY_ENTITLEMENT);
+  it('reports unavailable rather than an unattempted check when offline with no cache', () => {
+    expect(resolveEntitlement(null, null)).toEqual({ active: false, source: 'unavailable', checkedAt: null });
   });
 
   it('never labels a cached answer as verified', () => {

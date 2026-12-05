@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { calculateNutritionScore, getDashboardLayout, saveDashboardLayout, resetDashboardLayout, saveMealTemplate, getMealTemplates, deleteMealTemplate } from '@/lib/proFeatures';
 
 const goals = { calories: 2000, protein: 100, fiber: 30, sugar: 50 };
@@ -63,9 +63,13 @@ describe('dashboard layout persistence', () => {
 });
 
 describe('meal templates', () => {
+  afterEach(() => vi.useRealTimers());
   it('saves, lists newest first, and deletes templates', async () => {
     for (const t of await getMealTemplates()) await deleteMealTemplate(t.id);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 0, 1, 12));
     const first = await saveMealTemplate({ name: 'Oats', mealType: 'breakfast', calories: 350 });
+    vi.setSystemTime(new Date(2026, 0, 1, 12, 1));
     const second = await saveMealTemplate({ name: 'Chicken', mealType: 'dinner', calories: 600 });
     const listed = await getMealTemplates();
     expect(listed.map(t => t.name)).toEqual(['Chicken', 'Oats']);
