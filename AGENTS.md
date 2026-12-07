@@ -4,3 +4,4 @@
 - Keep the RevenueCat Web SDK behind dynamic imports, because checkout must not add its download cost to basic app startup.
 - Remote entitlement verification starts after local startup; cached access, encryption migrations, streak freshness and temporary reward expiry remain checked before readiness to preserve existing access rules.
 - Dashboard chart libraries mount through DeferredRender and editors load on first opening, because offscreen and never-opened visuals must not spend startup CPU; keep opened editors mounted for closing animations.
+- InstallAppPrompt owns install-event listeners from startup, consumes each browser prompt once, and hides in installed mode; use browser-menu help when no native prompt is available, because installation support varies by browser.

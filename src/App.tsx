@@ -15,6 +15,7 @@ import { Onboarding } from "@/components/Onboarding";
 import { MealLoggedToast } from "@/components/MealLoggedToast";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { LevelUpModal } from "@/components/LevelUpModal";
+import { InstallAppPrompt } from "@/components/InstallAppPrompt";
 import { getEncrypted } from "@/lib/encryptedStorage";
 import Home from "./pages/Home";
 
@@ -98,6 +99,7 @@ const App = () => {
               )}
               <GlobalBottomToast />
               <GlobalLevelUpModal />
+              <InstallAppPrompt enabled={!showSplash && !showOnboarding} />
               <BrowserRouter>
                 <ForceHomeOnLoad />
                 <ScrollToTop />

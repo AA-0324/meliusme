@@ -1,6 +1,7 @@
 - [x] Load purchase screens and dashboard charts only when needed.
 - [x] Stop remote payment checks delaying locally stored app data; preserve encryption and reward checks.
 - [x] Verify startup, navigation, charts and existing functional tests.
+- [x] Add and verify mobile installation help, Android prompt handling, and iPhone home-screen instructions; preserve Pro.
 - [ ] Publish updated website — awaiting publication.
 - [ ] Confirm Google Play app-signing SHA-256 certificate — awaiting Play Console setup.
 - [ ] Configure Play product and RevenueCat, then test purchase and restore — awaiting external account setup and Play installation.
