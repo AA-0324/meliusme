@@ -11,6 +11,7 @@ import { EMPTY_ENTITLEMENT, resolveEffectivePro, nextPersistedProStatus, writeEn
 import { todayKey } from '@/lib/date';
 import { getDailyTotals, addTotals } from '@/lib/nutrition';
 import { getGoalFeedback } from '@/lib/goalFeedback';
+import { claimEarlyAccessPass, readEarlyAccessPass, type EarlyAccessPass } from '@/lib/earlyAccess';
 
 type ToastVariant = 'primary' | 'success' | 'warning' | 'destructive' | 'challenge';
 
@@ -44,6 +45,8 @@ interface AppContextType {
   meals: Meal[];
   isLoading: boolean;
   isPro: boolean;
+  earlyAccessPass: EarlyAccessPass | null;
+  claimEarlyAccess: () => Promise<void>;
   /** Where the current Pro answer came from: verified, cached (offline) or none. */
   entitlement: EntitlementState;
   refreshEntitlement: () => Promise<void>;
@@ -103,6 +106,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const levelUpPending = levelUpQueue[0] ?? null;
 
   const [entitlement, setEntitlement] = useState<EntitlementState>(EMPTY_ENTITLEMENT);
+  const [earlyAccessPass, setEarlyAccessPass] = useState<EarlyAccessPass | null>(null);
+  const earlyAccessRef = useRef<EarlyAccessPass | null>(null);
 
   const [bottomToast, setBottomToast] = useState<AppContextType['bottomToast']>({ open: false, message: '', variant: 'primary' });
   const toastQueueRef = useRef<Array<{ message: string; variant: ToastVariant }>>([]);
@@ -114,7 +119,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // reached; otherwise the cached answer, and only then the locally persisted
   // flag, keep the app usable offline. Temporary level rewards unlock specific
   // features individually via hasProFeature() and never grant full Pro.
-  const isPro = resolveEffectivePro(entitlement, settings.proStatus);
+  const isPro = !!earlyAccessPass || resolveEffectivePro(entitlement, settings.proStatus);
   const hasProFeature = useCallback(
     (featureId: string) => isPro || tempProUnlocks.some(u => u.featureId === featureId),
     [isPro, tempProUnlocks],
@@ -183,7 +188,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         await migrateAllToEncrypted();
         await migratePlaintextMeals();
         
-        const [s, profile, body, streakD, bdgs, allMeals, water, xp, unlocks, cachedEntitlement] = await Promise.all([
+        const [s, profile, body, streakD, bdgs, allMeals, water, xp, unlocks, cachedEntitlement, pass] = await Promise.all([
           getSettings(),
           getUserProfile(),
           getBodyProfile(),
@@ -194,6 +199,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           getXPData(),
           getTempProUnlocks(),
           readEntitlementCache(),
+          readEarlyAccessPass(),
         ]);
 
         let activeSettings = s;
@@ -204,6 +210,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setXpData(xp);
         setTempProUnlocks(unlocks);
         setEntitlement(resolveEntitlement(null, cachedEntitlement));
+        earlyAccessRef.current = pass;
+        setEarlyAccessPass(pass);
         setStreak(streakD);
         setBadges(bdgs);
         setMeals(allMeals);
@@ -301,10 +309,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
    * Safe to call at any time: a failed check leaves current access untouched.
    */
   const refreshEntitlement = useCallback(async () => {
+    if (earlyAccessRef.current) return;
     try {
       const state = await getProEntitlementState();
+      // A pass may have been claimed while a remote request was in flight.
+      if (earlyAccessRef.current) return;
       setEntitlement(state);
       const current = await getSettings();
+      if (earlyAccessRef.current) return;
       const persisted = nextPersistedProStatus(state, current.proStatus);
       if (persisted !== current.proStatus) {
         const updated = persisted ? await saveSettings({ proStatus: true }) : await revokeProStatus();
@@ -313,6 +325,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       console.warn('[RevenueCat] Entitlement refresh failed:', error);
     }
+  }, []);
+
+  const claimEarlyAccess = useCallback(async () => {
+    const pass = await claimEarlyAccessPass();
+    // Expose access only after the encrypted write commits; never fake a purchase.
+    earlyAccessRef.current = pass;
+    setEarlyAccessPass(pass);
   }, []);
 
   // Remote verification starts only after local data and access checks are ready.
@@ -547,7 +566,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo<AppContextType>(() => ({
-    settings, meals, isLoading, isPro, entitlement, refreshEntitlement, hasProFeature,
+    settings, meals, isLoading, isPro, earlyAccessPass, claimEarlyAccess, entitlement, refreshEntitlement, hasProFeature,
     animationsEnabled, motionEnabled, animationLevel,
     userProfile, setUserName, setUserAvatar,
     bodyProfile, updateBodyProfile: updateBodyProfileCb,
@@ -560,7 +579,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     bottomToast, showBottomToast, hideBottomToast,
     xpData, tempProUnlocks, levelUpPending, dismissLevelUp,
   }), [
-    settings, meals, isLoading, isPro, entitlement, refreshEntitlement, hasProFeature,
+    settings, meals, isLoading, isPro, earlyAccessPass, claimEarlyAccess, entitlement, refreshEntitlement, hasProFeature,
     animationsEnabled, motionEnabled, animationLevel,
     userProfile, bodyProfile, streak, currentChallenge, badges,
     today, todayWater, bottomToast,

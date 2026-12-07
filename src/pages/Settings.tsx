@@ -33,6 +33,7 @@ import { toast } from 'sonner';
 import { staggerContainer, fadeUp } from '@/lib/motion';
 import { getMealTemplates, deleteMealTemplate, MealTemplate } from '@/lib/proFeatures';
 import { restorePurchases } from '@/lib/revenuecat';
+import { EARLY_ACCESS_ENABLED } from '@/lib/earlyAccess';
 import logo from '@/assets/meliusme-logo-new.png';
 
 const APP_VERSION = '1.0.0';
@@ -40,7 +41,7 @@ const BUILD_NUMBER = 118;
 
 export default function Settings() {
   const {
-    settings, isPro, entitlement, refreshEntitlement, setPro, resetDailyData,
+    settings, isPro, earlyAccessPass, entitlement, refreshEntitlement, setPro, resetDailyData,
     setUse24Hour, animationLevel, setAnimationLevel,
   } = useApp();
   const navigate = useNavigate();
@@ -293,18 +294,19 @@ export default function Settings() {
               <Button onClick={() => setShowProModal(true)}
                 className="w-full h-12 rounded-xl justify-start gap-3 font-semibold bg-primary hover:bg-primary/90 text-primary-foreground">
                 <img src={logo} alt="" className="w-7 h-7" />
-                <span>Upgrade to MeliusMe Pro</span>
+                <span>{EARLY_ACCESS_ENABLED ? 'Get free early access' : 'Upgrade to MeliusMe Pro'}</span>
               </Button>
             </motion.div>
           )}
           
           
-          <motion.div whileTap={{ scale: 0.97 }}>
+          {!EARLY_ACCESS_ENABLED && <motion.div whileTap={{ scale: 0.97 }}>
             <Button onClick={handleRestorePurchase} disabled={restoring} variant="outline" className="w-full h-12 rounded-xl justify-start gap-3 font-semibold">
               <RefreshCw className={`w-5 h-5 text-primary ${restoring ? 'animate-spin' : ''}`} />
               <span>{restoring ? 'Checking…' : 'Restore Pro'}</span>
             </Button>
-          </motion.div>
+          </motion.div>}
+          {EARLY_ACCESS_ENABLED && <p className="text-xs text-muted-foreground">Free early access. No payment or subscription required.</p>}
         </motion.div>
 
         {/* Pro status when Pro */}
@@ -316,9 +318,9 @@ export default function Settings() {
                 <img src={logo} alt="" className="w-7 h-7" />
               </div>
               <div>
-                <h2 className="text-lg font-bold">MeliusMe Pro</h2>
+                <h2 className="text-lg font-bold">{earlyAccessPass ? 'Early Access Supporter' : 'MeliusMe Pro'}</h2>
                 <p className="text-muted-foreground text-sm">
-                  {entitlement.source === 'cached'
+                  {earlyAccessPass ? 'All Pro features unlocked — free early access' : entitlement.source === 'cached'
                     ? 'All features unlocked \u2014 offline, using your last verified purchase'
                     : 'All features unlocked'}
                 </p>

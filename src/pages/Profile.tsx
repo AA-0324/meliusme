@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useApp } from '@/contexts/AppContext';
 import { ProUpgradeModal } from '@/components/ProUpgradeModal';
+import { EARLY_ACCESS_ENABLED } from '@/lib/earlyAccess';
 import { BodyProfileEditor } from '@/components/BodyProfileEditor';
 
 import { exportMealsToCSV } from '@/lib/db';
@@ -284,8 +285,8 @@ export default function Profile() {
                   <img src={logo} alt="" className="w-11 h-11" />
                 </div>
                 <div className="flex-1">
-                  <h2 className="text-lg font-extrabold">Upgrade to Pro</h2>
-                  <p className="text-primary font-bold text-sm">$9.99 - One-time - Lifetime</p>
+                  <h2 className="text-lg font-extrabold">{EARLY_ACCESS_ENABLED ? 'Free early access' : 'Upgrade to Pro'}</h2>
+                  <p className="text-primary font-bold text-sm">{EARLY_ACCESS_ENABLED ? 'All Pro features. No payment required.' : '$9.99 - One-time - Lifetime'}</p>
                 </div>
               </div>
             </motion.button>

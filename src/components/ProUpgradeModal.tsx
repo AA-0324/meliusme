@@ -4,6 +4,10 @@ import { getRevenueCatInstance, validateOffering } from '@/lib/revenuecat';
 import { PRO_ENTITLEMENT_ID as ENTITLEMENT_ID } from '@/lib/entitlement';
 import { toast } from 'sonner';
 import { getPlayBillingService, purchaseProWithPlay, restorePlayPurchase } from '@/lib/playBilling';
+import { EARLY_ACCESS_ENABLED } from '@/lib/earlyAccess';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Check, Sparkles } from 'lucide-react';
 
 interface ProUpgradeModalProps {
   open: boolean;
@@ -15,7 +19,62 @@ interface ProUpgradeModalProps {
 // Theme classes that the app applies to <html> and that can leak into the paywall
 const THEME_CLASSES = ['dark', 'theme-ocean', 'theme-sunset', 'theme-berry', 'theme-midnight', 'theme-cyber'];
 
-export function ProUpgradeModal({ open, onClose }: ProUpgradeModalProps) {
+export function ProUpgradeModal(props: ProUpgradeModalProps) {
+  return EARLY_ACCESS_ENABLED ? <EarlyAccessModal {...props} /> : <PaidProUpgradeModal {...props} />;
+}
+
+function EarlyAccessModal({ open, onClose }: ProUpgradeModalProps) {
+  const { claimEarlyAccess, earlyAccessPass } = useApp();
+  const [claiming, setClaiming] = useState(false);
+  const claimingRef = useRef(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => { if (!open) setError(null); }, [open]);
+
+  const claim = async () => {
+    if (claimingRef.current) return;
+    claimingRef.current = true;
+    setClaiming(true);
+    setError(null);
+    try {
+      await claimEarlyAccess();
+      toast.success('Early access unlocked. Welcome to MeliusMe Pro!');
+      onClose();
+    } catch {
+      setError('Could not save your pass on this device. Please try again.');
+    } finally {
+      claimingRef.current = false;
+      setClaiming(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={next => { if (!next && !claimingRef.current) onClose(); }}>
+      <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
+        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+          <Sparkles className="w-6 h-6" aria-hidden="true" />
+        </div>
+        <div className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wide text-primary">Early Access Supporter</p>
+          <DialogTitle className="text-2xl font-extrabold">Your early access pass</DialogTitle>
+          <DialogDescription>Enjoy all MeliusMe Pro features for free during our early launch. No card, payment, or subscription.</DialogDescription>
+        </div>
+        <ul className="space-y-3 text-sm font-medium">
+          {['Personalized nutrition goals', 'Meal templates and data exports', 'Advanced charts and themes'].map(feature => (
+            <li key={feature} className="flex items-center gap-2"><Check className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />{feature}</li>
+          ))}
+        </ul>
+        <p className="text-xs text-muted-foreground leading-relaxed">Your pass stays unlocked on this browser, including offline. It is not a purchase or an account: clearing app data or switching browsers or devices removes access here. You can claim again while early access is available.</p>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <Button className="w-full h-12 rounded-xl font-bold" disabled={claiming} onClick={earlyAccessPass ? onClose : claim}>
+          {earlyAccessPass ? 'Continue with Pro' : claiming ? 'Saving your pass…' : 'Unlock free early access'}
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PaidProUpgradeModal({ open, onClose }: ProUpgradeModalProps) {
   const { setPro } = useApp();
   const [error, setError] = useState<string | null>(null);
   const paywallContainerRef = useRef<HTMLDivElement>(null);
