@@ -6,3 +6,4 @@
 - Dashboard chart libraries mount through DeferredRender and editors load on first opening, because offscreen and never-opened visuals must not spend startup CPU; keep opened editors mounted for closing animations.
 - InstallAppPrompt owns install-event listeners from startup, consumes each browser prompt once, and hides in installed mode; use browser-menu help when no native prompt is available, because installation support varies by browser.
 - Early access uses a separate encrypted device-local pass, never a verified store entitlement; claimed passes grant Pro independently and skip remote downgrade reconciliation, because a free launch grant must not masquerade as a purchase or lose access to store checks. The launch flag controls new grants and paywall presentation only.
+- Web Push uses a dedicated messaging-only worker registered after explicit opt-in; only the browser subscription and local time zone leave the device, and app-shell caching remains prohibited.

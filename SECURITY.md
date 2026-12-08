@@ -1,6 +1,6 @@
 # MeliusMe Security
 
-_Last reviewed: November 10, 2026_
+_Last reviewed: December 8, 2026_
 
 This document describes security-relevant behavior visible in the current public source code. It is an implementation note, not a guarantee that the application is free of vulnerabilities or a certification of compliance.
 
@@ -37,10 +37,11 @@ Decrypted meal data is held in application memory while in use. The meal layer m
 
 The current source has no Melius-operated API endpoint for uploading meal logs, profile values, or saved food photos. The current source also does not include an advertising SDK, in-app analytics SDK, or crash-reporting SDK. Food photos are processed in the browser and are not sent to a remote food-recognition service by the current implementation.
 
-There are two important network exceptions:
+There are three important network exceptions:
 
 1. **Hosting:** the web application and public policy pages are served by hosting providers. Those providers may process IP addresses, browser/device details, requested resources, timestamps, and security logs as part of delivering and protecting the pages.
 2. **RevenueCat:** the project includes `@revenuecat/purchases-js`. The application attempts to initialize RevenueCat at startup. If `VITE_REVENUECAT_PUBLIC_KEY` is not configured, the integration returns without configuring the SDK. When a key is configured and purchase-related functionality is used, the SDK communicates with RevenueCat and may send an anonymous App User ID, device/browser technical information, and purchase/entitlement information. The current application code does not pass meal records, food photos, body-profile fields, or nutrition goals to RevenueCat. A checkout provider or app-store provider may separately handle payment and transaction information.
+3. **Optional Web Push:** after explicit opt-in, the browser push subscription and local time zone are sent to the Cloudflare Worker at `meliusme-verify.arvindakshar.workers.dev`. Cloudflare stores them for scheduled reminders. No meal, photo, profile, goal, or nutrition records are included. The messaging-only worker has no app-shell caching behavior.
 
 The generated RevenueCat App User ID is stored locally through the encrypted-storage wrapper. There is no MeliusMe account system to link that identifier to a cross-device identity.
 

@@ -18,13 +18,15 @@ The product direction came from a research pass over the nutrition-tracking cate
 - **Goal-aware guidance** — bulking, cutting and maintenance phases, with body-profile-derived targets.
 - **CSV export** — your full meal history, exportable at any time, free.
 - **Themes and dark mode**.
+- **Optional daily reminders** — breakfast at 8:00 AM, lunch at 12:00 PM, dinner at 6:00 PM, and a streak saver at 8:00 PM in the device's local time zone.
 
 ## Architecture
 
 ### Local-first storage
 
 - **IndexedDB** (`idb`) holds meals, settings, goals, water intake, XP/streak state and the encryption keystore.
-- No cloud database, no server-side copy of user data. The core experience works fully offline.
+- No cloud database or server-side copy of meal, photo, profile, goal, or nutrition data. The core experience works fully offline.
+- Optional reminders are the sole cloud-backed app preference: after explicit opt-in, Cloudflare stores the browser push subscription, its time zone, and an update timestamp so scheduled alerts can be delivered. No health or profile records are included. Disabling reminders requests deletion and unsubscribes the browser.
 
 ### Encryption
 
@@ -82,7 +84,7 @@ MeliusMe is developed with an AI-assisted workflow (Lovable) for frontend scaffo
 
 
 - Ships as a Trusted Web Activity: web manifest, brand icons and a `.well-known/assetlinks.json` for Digital Asset Links verification.
-- No push notifications. Camera and photo access are requested by the browser on first use; no additional TWA permission declarations are required.
+- Optional Web Push reminders use a dedicated messaging-only service worker (`public/push-sw.js`), registered only after the user enables them. It performs no app-shell caching. Camera, photo, and notification access are requested by the browser on first use.
 - Remaining external setup, which cannot live in this repository: the Android package name and app-signing SHA-256 fingerprint in `assetlinks.json`, the production RevenueCat public key, and RevenueCat/Google Play product and entitlement configuration. Google Play requires Google Play Billing for digital goods, so the Pro purchase path must be wired through Play Billing before a store release.
 
 ## License

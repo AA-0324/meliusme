@@ -34,10 +34,11 @@ import { staggerContainer, fadeUp } from '@/lib/motion';
 import { getMealTemplates, deleteMealTemplate, MealTemplate } from '@/lib/proFeatures';
 import { restorePurchases } from '@/lib/revenuecat';
 import { EARLY_ACCESS_ENABLED } from '@/lib/earlyAccess';
+import { NotificationSettings } from '@/components/NotificationSettings';
 import logo from '@/assets/meliusme-logo-new.png';
 
 const APP_VERSION = '1.0.0';
-const BUILD_NUMBER = 118;
+const BUILD_NUMBER = 119;
 
 export default function Settings() {
   const {
@@ -169,6 +170,10 @@ export default function Settings() {
             <span>Reduced</span>
             <span>Full</span>
           </div>
+        </motion.div>
+
+        <motion.div variants={fadeUp}>
+          <NotificationSettings />
         </motion.div>
 
         {/* Meal Templates */}

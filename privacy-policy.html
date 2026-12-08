@@ -21,11 +21,11 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid #e5e9ee}
 </head>
 <body><main>
 <header><h1>Privacy Policy</h1><p><strong>MeliusMe</strong></p>
-<p class="meta">Effective date: November 10, 2026<br>Last updated: November 10, 2026</p></header>
+<p class="meta">Effective date: November 10, 2026<br>Last updated: December 8, 2026</p></header>
 
 <p>This Privacy Policy explains how MeliusMe handles information when you use the MeliusMe meal and nutrition-tracking application and its public web version (the “App”). “Melius,” “we,” “us,” and “our” refer to Melius, the trade name used by Akshar Arvind, the individual operator of the App.</p>
 <p>This notice describes the current implementation of MeliusMe. The App is designed to keep meal and profile information on your device. There are limited exceptions for technical information handled by the services that host the App and for purchase information handled by RevenueCat and any checkout provider when purchase functionality is configured.</p>
-<div class="summary"><strong>At a glance:</strong> MeliusMe does not require an account and does not sync your meal history, profile, or food photos to a Melius cloud database. Those records are processed and stored locally. The current code includes a RevenueCat purchase integration; when configured and used, it sends purchase-related and technical information to RevenueCat. Hosting providers may also process ordinary connection logs.</div>
+<div class="summary"><strong>At a glance:</strong> MeliusMe does not require an account and does not sync your meal history, profile, or food photos to a Melius cloud database. Those records are processed and stored locally. If you enable optional daily reminders, Cloudflare stores your browser push subscription and time zone so scheduled alerts can be delivered. The current code includes a RevenueCat purchase integration; when configured and used, it sends purchase-related and technical information to RevenueCat. Hosting providers may also process ordinary connection logs.</div>
 
 <h2>1. Information the App Handles</h2>
 <h3>A. Information you enter or create</h3>
@@ -51,12 +51,16 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid #e5e9ee}
 <p>The App stores the generated RevenueCat identifier and its local entitlement cache on your device. There is no MeliusMe login or account-linking system. The current integration does not pass your meal logs, food photos, body-profile fields, or nutrition goals to RevenueCat.</p>
 <p>If a checkout is enabled, the payment processor or app-store provider used for that checkout handles payment details under its own privacy policy. MeliusMe does not directly collect or store your complete payment-card number. See <a href="https://www.revenuecat.com/privacy">RevenueCat's Privacy Policy</a>.</p>
 
-<h3>E. Messages you send to us</h3>
+<h3>E. Optional push-reminder subscriptions</h3>
+<p>If you enable daily reminders, the App asks for notification permission and sends your browser-generated push subscription and your device time zone to a Cloudflare Worker. The subscription includes a unique delivery endpoint and cryptographic keys used for Web Push. Cloudflare stores that subscription, time zone, and an update timestamp so its scheduled task can deliver breakfast, lunch, dinner, and streak reminders. Browser, push-service, and Cloudflare providers may also process ordinary connection information such as IP addresses.</p>
+<p>This reminder record is not linked to a MeliusMe account and does not include your meal logs, food photos, name, body-profile fields, or nutrition goals. If you disable reminders, the App requests deletion of the server record and unsubscribes the browser. Cloudflare also removes a stored subscription when the push provider reports that it is no longer valid. You can instead revoke notification permission or clear site/app data; in those cases, stale server records are removed when delivery fails.</p>
+
+<h3>F. Messages you send to us</h3>
 <p>If you contact us by email, we receive the email address and the contents and attachments of the message you choose to send. We use that information to respond and handle the request. Your email provider also processes the message under its own terms and privacy policy.</p>
 
 <h2>2. How Information Is Used</h2>
 <p>Information stored in the App is used to provide the features you choose, including recording meals and water intake, displaying history and progress, saving preferences, calculating optional nutrition estimates, and maintaining local challenges and streaks.</p>
-<p>Purchase-related information is used by RevenueCat and the applicable checkout provider to present and process purchases and check purchase entitlements. Contact information is used to respond to messages. Hosting providers use connection information to deliver, maintain, and protect the hosted pages.</p>
+<p>Purchase-related information is used by RevenueCat and the applicable checkout provider to present and process purchases and check purchase entitlements. Push subscriptions and time zones are used only to register, schedule, deliver, and remove optional reminders. Contact information is used to respond to messages. Hosting providers use connection information to deliver, maintain, and protect the hosted pages.</p>
 <p>The current version of the App does not include an advertising SDK, an in-app analytics SDK, or a crash-reporting service. We do not use meal, photo, or body-profile information for advertising, and we do not sell personal information or share it for cross-context behavioral advertising.</p>
 
 <h2>3. Local Storage and Security</h2>
@@ -71,6 +75,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid #e5e9ee}
 <li><strong>Hosting and content-delivery providers:</strong> receive connection and request information when they serve the App or public policy pages.</li>
 <li><strong>RevenueCat:</strong> receives purchase-related and technical information when its integration is configured and purchase functionality is used. It does not receive meal or body-profile records through the current integration.</li>
 <li><strong>Payment processors or app-store providers:</strong> process payment and transaction information when you complete a purchase through a checkout or store they operate.</li>
+<li><strong>Cloudflare and browser push-service providers:</strong> process reminder subscriptions, time zones, and delivery requests when optional daily reminders are enabled.</li>
 <li><strong>Email providers:</strong> process messages you choose to send to our support address.</li>
 </ul>
 <p>If you export a CSV file or choose to share information using your device's sharing features, the file or information is provided to the destination you select. The current CSV meal export contains meal dates, times, types, nutrition values, and tags; it does not include saved food-photo files or your body profile. The receiving app or service then handles the information under its own policies.</p>
@@ -82,6 +87,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid #e5e9ee}
 <li><strong>Exported files:</strong> remain wherever you save or share them until you delete them.</li>
 <li><strong>Support emails:</strong> are kept for as long as reasonably needed to respond, handle follow-up, and maintain appropriate business records, subject to applicable law.</li>
 <li><strong>Purchase and hosting records:</strong> are retained by the relevant service providers under their own retention policies. We do not control those providers' independent retention practices.</li>
+<li><strong>Reminder subscriptions:</strong> remain in Cloudflare storage until you disable reminders or the push provider reports the subscription as invalid. Disabling reminders also unsubscribes the browser on that device.</li>
 </ul>
 <p>You can delete individual meal entries using the App's available controls. The current App does not provide user accounts, cloud meal-history storage, or a single in-app control that erases every category of local data at once. To remove all MeliusMe data stored for the App's origin, clear the App's storage or the browser's site data for MeliusMe in your device or browser settings. On devices using a web-app wrapper, clearing the wrapper's app data may also be necessary. Uninstalling a wrapper by itself may not clear browser-managed site data.</p>
 <p>Because there is no MeliusMe account system, there is no account to deactivate or delete. Clearing local storage removes the local records and the locally stored encryption key; once the key is removed, any remaining copies of encrypted records may no longer be readable. You should export any information you want to keep before clearing storage. Delete exported copies separately from the locations where you saved or shared them.</p>
