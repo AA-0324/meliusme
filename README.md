@@ -2,6 +2,8 @@
 
 MeliusMe is a privacy-first nutrition and meal-tracking app. It is built local-first: your meals, goals, streaks and profile are stored and processed on your own device, not on a server. There are no accounts, no ads, and no analytics pipeline collecting your health data.
 
+> **Cloudflare reminder disclosure:** If you explicitly enable notifications, MeliusMe sends your browser push subscription (its endpoint and encryption keys), device time zone, and an update timestamp to a Cloudflare Worker. The subscription and time zone are stored in Cloudflare KV so the Worker can deliver scheduled reminders through your browser's push service. Meals, photos, profile details, goals, and nutrition data are never included. Turning notifications off unsubscribes the browser and requests deletion of the remote subscription.
+
 Intended distribution target: Google Play, as an Android Trusted Web Activity (TWA).
 
 ## Product purpose

@@ -2,9 +2,10 @@
 - [x] Stop remote payment checks delaying locally stored app data; preserve encryption and reward checks.
 - [x] Verify startup, navigation, charts and existing functional tests.
 - [x] Add and verify mobile installation help, Android prompt handling, and iPhone home-screen instructions; preserve Pro.
-- [ ] Add and check free early-access Pro claiming, persistence, and supporter status; retain future purchase flows.
+- [x] Add and check free early-access Pro claiming, persistence, and supporter status; retain future purchase flows.
 - [x] Add opt-in Web Push reminders, subscription sync, Settings controls, and local test alerts; verify the UI flow with a simulated browser subscription.
-- [ ] Verify real scheduled push delivery on Android and installed iOS after correcting the Cloudflare Worker's Web Push encryption/key handling.
+- [x] Simplify early-access and notification screens, remove onboarding purchase pricing during free launch, and clarify Cloudflare disclosure in README.
+- [ ] Verify real scheduled push delivery on Android and installed iOS — awaiting physical-device testing.
 - [ ] Publish updated website and public privacy policy — awaiting publication.
 - [ ] Confirm Google Play app-signing SHA-256 certificate — awaiting Play Console setup.
 - [ ] Configure Play product and RevenueCat, then test purchase and restore — awaiting external account setup and Play installation.

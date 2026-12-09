@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { useApp } from '@/contexts/AppContext';
 import { ProUpgradeModal } from '@/components/ProUpgradeModal';
-
+import { EARLY_ACCESS_ENABLED } from '@/lib/earlyAccess';
 import { validateName } from '@/lib/validation';
 import { toast } from 'sonner';
 import logo from '@/assets/meliusme-logo-new.png';
@@ -569,7 +569,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                     <Button onClick={() => setShowProModal(true)}
                       className="w-full h-14 rounded-2xl font-bold text-base bg-primary hover:bg-primary/90 text-primary-foreground">
                       <img src={logo} alt="" className="w-5 h-5 mr-2" />
-                      Try MeliusMe Pro — $9.99
+                      {EARLY_ACCESS_ENABLED ? 'Unlock free early access' : 'Try MeliusMe Pro — $9.99'}
                     </Button>
                   </motion.div>
                   <Button variant="ghost" onClick={handleFinish} className="w-full h-12 rounded-xl text-muted-foreground font-semibold">

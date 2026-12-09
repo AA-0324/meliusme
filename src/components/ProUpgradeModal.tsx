@@ -7,7 +7,8 @@ import { getPlayBillingService, purchaseProWithPlay, restorePlayPurchase } from 
 import { EARLY_ACCESS_ENABLED } from '@/lib/earlyAccess';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Check, Sparkles } from 'lucide-react';
+import { Check } from 'lucide-react';
+import logo from '@/assets/meliusme-logo-new.png';
 
 interface ProUpgradeModalProps {
   open: boolean;
@@ -50,9 +51,9 @@ function EarlyAccessModal({ open, onClose }: ProUpgradeModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={next => { if (!next && !claimingRef.current) onClose(); }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
-        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-          <Sparkles className="w-6 h-6" aria-hidden="true" />
+      <DialogContent overlayClassName="z-[200]" className="z-[200] w-[calc(100%-2rem)] max-w-md rounded-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain">
+        <div className="w-14 h-14 rounded-2xl bg-primary/15 border border-primary/20 flex items-center justify-center p-2 shadow-sm">
+          <img src={logo} alt="MeliusMe" className="w-full h-full object-contain" />
         </div>
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-wide text-primary">Early Access Supporter</p>
@@ -64,7 +65,7 @@ function EarlyAccessModal({ open, onClose }: ProUpgradeModalProps) {
             <li key={feature} className="flex items-center gap-2"><Check className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />{feature}</li>
           ))}
         </ul>
-        <p className="text-xs text-muted-foreground leading-relaxed">Your pass stays unlocked on this browser, including offline. It is not a purchase or an account: clearing app data or switching browsers or devices removes access here. You can claim again while early access is available.</p>
+        <p className="text-xs text-muted-foreground leading-relaxed">Your pass is stored only on this device; clearing app data or switching devices removes it.</p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button className="w-full h-12 rounded-xl font-bold" disabled={claiming} onClick={earlyAccessPass ? onClose : claim}>
           {earlyAccessPass ? 'Continue with Pro' : claiming ? 'Saving your pass…' : 'Unlock free early access'}
