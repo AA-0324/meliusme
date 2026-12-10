@@ -9,3 +9,9 @@
 - [ ] Publish updated website and public privacy policy — awaiting publication.
 - [ ] Confirm Google Play app-signing SHA-256 certificate — awaiting Play Console setup.
 - [ ] Configure Play product and RevenueCat, then test purchase and restore — awaiting external account setup and Play installation.
+
+- [ ] Add sourced local food search, optional live branded search, barcode scanning, portions, and combined meal totals.
+- [ ] Support photo-free meal logging and displays.
+- [ ] Add personalized/manual goals and volume-based water goals with cup choices to onboarding.
+- [ ] Add liters/US gallons and positive water increments; preserve existing records.
+- [ ] Make light mode white; verify new rules and mobile flows.
