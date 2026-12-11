@@ -1,10 +1,13 @@
+import type { MealIngredient } from './foodApi';
+import type { WaterUnit } from './water';
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import { encrypt, decrypt, isEncrypted } from './crypto';
 import { getEncryptedJSON, setEncryptedJSON } from './encryptedStorage';
 
 export interface Meal {
   id: string;
-  photo: string;
+  photo: string; // Empty string represents a meal without a photo.
+  ingredients?: MealIngredient[];
   calories: number;
   protein?: number;
   fiber?: number;
@@ -34,6 +37,7 @@ export interface Settings {
   theme: string;
   goals: Goals;
   waterGoal: number;
+  waterUnit?: WaterUnit;
   use24Hour: boolean;
   personalizedGoals?: boolean;
   animationsEnabled?: boolean;

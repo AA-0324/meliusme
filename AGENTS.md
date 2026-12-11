@@ -7,3 +7,8 @@
 - InstallAppPrompt owns install-event listeners from startup, consumes each browser prompt once, and hides in installed mode; use browser-menu help when no native prompt is available, because installation support varies by browser.
 - Early access uses a separate encrypted device-local pass, never a verified store entitlement; claimed passes grant Pro independently and skip remote downgrade reconciliation, because a free launch grant must not masquerade as a purchase or lose access to store checks. The launch flag controls new grants and paywall presentation only.
 - Web Push uses a dedicated messaging-only worker registered after explicit opt-in; only the browser subscription and local time zone leave the device, and app-shell caching remains prohibited.
+
+- Load FoodPicker and the sourced USDA catalog on demand; transmit only explicit food queries or barcodes to Open Food Facts, because health records remain local.
+- Store water in 250 mL cup-equivalents and persist a separate volume-display preference, because changing units must preserve historical intake and challenge thresholds.
+- Render saved meal photos through MealPhoto and allow empty photo strings, because photo-free meals must display consistently across timelines, details and reflections.
+- Onboarding offers personalized estimates without entitlement checks and persists accepted generated goals, because launch-time personalization must not depend on purchasing Pro.

@@ -1,3 +1,4 @@
+import { MealPhoto } from '@/components/MealPhoto';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Flame, Clock, Trash2, Beef, Apple, Candy, BookmarkPlus, Check } from 'lucide-react';
@@ -124,13 +125,14 @@ export function MealDetail({ meal, onClose }: MealDetailProps) {
           >
             {/* Header image */}
             <div className="relative flex-shrink-0">
-              <img src={meal.photo} alt={mealTypeLabels[meal.mealType]} loading="lazy" decoding="async" className="w-full aspect-video object-cover" />
+              <MealPhoto photo={meal.photo} alt={mealTypeLabels[meal.mealType]} className="w-full aspect-video object-cover" />
               <button onClick={onClose} 
                 className="absolute top-4 right-4 w-10 h-10 bg-black/60 hover:bg-black/80 text-white rounded-full flex items-center justify-center pt-0.5">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
+            {meal.ingredients?.length > 0 && <section className="px-6 pt-5 space-y-2"><h3 className="font-bold">Foods in this meal</h3>{meal.ingredients.map(item => <p key={item.id} className="text-sm text-muted-foreground">{item.name} · {Math.round(item.grams * 10) / 10}g · {item.calories} cal</p>)}</section>}
             {/* Content */}
             <div className="p-6 space-y-5 overflow-y-auto flex-1">
               <div className="flex items-center justify-between">

@@ -1,3 +1,4 @@
+import { MealPhoto } from '@/components/MealPhoto';
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Target, Trophy, CheckCircle2, Circle, ChevronRight, Zap, Gift, Clock } from 'lucide-react';
@@ -300,7 +301,7 @@ export default function Challenges() {
                     whileTap={noMotion ? {} : { scale: 0.9 }}
                     className="aspect-square rounded-xl overflow-hidden border-2 border-transparent hover:border-primary transition-all"
                   >
-                    <img src={meal.photo} alt="Meal" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                    <MealPhoto photo={meal.photo} alt="Meal" className="w-full h-full object-cover" />
                   </motion.button>
                 ))}
               </div>

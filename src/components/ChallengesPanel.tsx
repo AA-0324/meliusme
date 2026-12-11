@@ -1,3 +1,5 @@
+import { formatWater, waterUnitLabel } from '@/lib/water';
+import { MealPhoto } from '@/components/MealPhoto';
 import { useMemo, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Target, Trophy, X, CheckCircle2, Circle, Award, ChevronRight } from 'lucide-react';
@@ -36,10 +38,10 @@ export function ChallengesPanel({ open, onClose }: ChallengesPanelProps) {
     const waterTarget = settings.waterGoal;
     const items = [
       { id: 'daily_meals_3', title: 'Log 3 meals today', type: 'daily' as const, progress: Math.min(todaysMeals.length, 3), target: 3 },
-      { id: 'daily_water', title: `Drink ${waterTarget} glasses of water`, type: 'daily' as const, progress: Math.min(todayWater, waterTarget), target: waterTarget },
+      { id: 'daily_water', title: `Drink ${formatWater(waterTarget, settings.waterUnit || 'liters')} ${waterUnitLabel(settings.waterUnit || 'liters')} of water`, type: 'daily' as const, progress: Math.min(todayWater, waterTarget), target: waterTarget },
     ].map((c) => ({ ...c, completed: c.progress >= c.target }));
     return items.sort((a, b) => (a.completed === b.completed ? 0 : a.completed ? 1 : -1));
-  }, [settings.waterGoal, todaysMeals.length, todayWater]);
+  }, [settings.waterGoal, settings.waterUnit, todaysMeals.length, todayWater]);
 
   const handleReflectionSelect = async (mealId: string) => {
     await saveLastReflection(weekNumber, mealId);
@@ -160,7 +162,7 @@ export function ChallengesPanel({ open, onClose }: ChallengesPanelProps) {
                     {thisWeekMeals.slice(0, 9).map((meal) => (
                       <button key={meal.id} onClick={() => handleReflectionSelect(meal.id)}
                         className="aspect-square rounded-xl overflow-hidden border-2 border-transparent hover:border-primary transition-all">
-                        <img src={meal.photo} alt="Meal" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                        <MealPhoto photo={meal.photo} alt="Meal" className="w-full h-full object-cover" />
                       </button>
                     ))}
                   </div>

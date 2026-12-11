@@ -7,6 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { useApp } from '@/contexts/AppContext';
 import { ProUpgradeModal } from '@/components/ProUpgradeModal';
+import { WaterGoalInput } from './WaterGoalInput';
+import { cupsToVolume, volumeToCups, type WaterUnit } from '@/lib/water';
+import { saveAutoGoals } from '@/lib/bodyGoals';
 import { EARLY_ACCESS_ENABLED } from '@/lib/earlyAccess';
 import { validateName } from '@/lib/validation';
 import { toast } from 'sonner';
@@ -27,7 +30,7 @@ interface OnboardingProps {
 }
 
 export function Onboarding({ onComplete }: OnboardingProps) {
-  const { setUserName, setUserAvatar, isPro, updateUserGoals, updateBodyProfile, settings } = useApp();
+  const { setUserName, setUserAvatar, updateUserGoals, updateBodyProfile, setWaterGoal, setPersonalizedGoals, settings } = useApp();
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState<string | null>(null);
@@ -45,7 +48,14 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   const [fiber, setFiber] = useState(settings.goals.fiber?.toString() || '');
   const [sugar, setSugar] = useState(settings.goals.sugar?.toString() || '');
 
-  // Personalized goals state (Pro)
+  const [goalMode, setGoalMode] = useState<'manual' | 'personalized'>('manual');
+  const [waterUnit, setWaterUnit] = useState<WaterUnit>(settings.waterUnit || 'liters');
+  const [waterGoal, setWaterGoalInput] = useState(String(cupsToVolume(settings.waterGoal, settings.waterUnit || 'liters')));
+  const [savingGoals, setSavingGoals] = useState(false);
+  const validManual = [calories, protein, fiber, sugar].every(value => value.trim() && Number.isFinite(Number(value)) && Number(value) > 0);
+  const validWater = waterGoal.trim() && Number.isFinite(Number(waterGoal)) && Number(waterGoal) > 0;
+
+  // Personalized goals state
   const [useImperial, setUseImperial] = useState(true);
   const [age, setAge] = useState('');
   const [heightFeet, setHeightFeet] = useState('');
@@ -57,14 +67,13 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   const [goal, setGoal] = useState<'bulking' | 'cutting' | 'maintain'>('maintain');
 
   const autoGoals = useMemo(() => {
-    if (!isPro) return null;
     const ageNum = parseInt(age);
     const hCm = useImperial ? feetToCm(parseInt(heightFeet) || 0, parseInt(heightInches) || 0) : parseInt(heightCm) || 0;
     const wKg = useImperial ? lbsToKg(parseInt(weightLbs) || 0) : parseFloat(weightKg) || 0;
-    if (!ageNum || !hCm || !wKg) return null;
+    if (ageNum < 13 || ageNum > 120 || hCm < 80 || hCm > 250 || wKg < 20 || wKg > 400) return null;
     const profile: BodyProfile = { age: ageNum, heightCm: hCm, weightKg: wKg, sex, goal, useImperial };
     return generateAutoGoals(profile);
-  }, [isPro, age, heightFeet, heightInches, heightCm, weightLbs, weightKg, sex, goal, useImperial]);
+  }, [age, heightFeet, heightInches, heightCm, weightLbs, weightKg, sex, goal, useImperial]);
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -94,7 +103,10 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   };
 
   const handleSaveGoals = async () => {
-    if (isPro && autoGoals) {
+    if (savingGoals || !validWater || (goalMode === 'personalized' ? !autoGoals : !validManual)) return;
+    setSavingGoals(true);
+    try {
+    if (goalMode === 'personalized' && autoGoals) {
       // Save body profile and auto-generated goals
       const hCm = useImperial ? feetToCm(parseInt(heightFeet) || 0, parseInt(heightInches) || 0) : parseInt(heightCm) || 0;
       const wKg = useImperial ? lbsToKg(parseInt(weightLbs) || 0) : parseFloat(weightKg) || 0;
@@ -105,17 +117,22 @@ export function Onboarding({ onComplete }: OnboardingProps) {
         fiber: autoGoals.fiber,
         sugar: autoGoals.sugarLimit,
       });
+      await saveAutoGoals({ ...autoGoals, acceptedAt: Date.now() });
+      await setPersonalizedGoals(true);
       toast.success('Personalized goals set');
     } else {
       // Save basic goals
-      const cal = parseInt(calories) || 2000;
-      const prot = parseInt(protein) || undefined;
-      const fib = parseInt(fiber) || undefined;
-      const sug = parseInt(sugar) || undefined;
+      const cal = Number(calories);
+      const prot = Number(protein);
+      const fib = Number(fiber);
+      const sug = Number(sugar);
       await updateUserGoals({ calories: cal, protein: prot, fiber: fib, sugar: sug });
+      await setPersonalizedGoals(false);
       toast.success('Goals saved');
     }
+    await setWaterGoal(volumeToCups(Number(waterGoal), waterUnit), waterUnit);
     setStep(4);
+    } catch { toast.error('Could not save goals. Please try again.'); } finally { setSavingGoals(false); }
   };
 
   const handleFinish = async () => {
@@ -380,15 +397,16 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                   <div className="flex items-center gap-2 mb-2">
                     <Target className="w-5 h-5 text-primary" />
                     <h1 className="text-2xl font-extrabold">
-                      {isPro ? 'Personalized Goals' : 'Set Your Goals'}
+                      Set Your Goals
                     </h1>
                   </div>
                   <p className="text-muted-foreground text-sm mb-6">
-                    {isPro ? 'Enter your details for auto-calculated targets' : 'Set daily nutrition targets to track against'}
+                    Choose personalized estimates or enter your own targets.
                   </p>
                 </motion.div>
 
-                {isPro ? (
+                <div className="grid grid-cols-2 gap-2 mb-5">{(['manual', 'personalized'] as const).map(mode => <Button key={mode} variant={goalMode === mode ? 'default' : 'outline'} className="rounded-xl" onClick={() => setGoalMode(mode)}>{mode === 'manual' ? 'Manual Goals' : 'Personalized Goals'}</Button>)}</div>
+                {goalMode === 'personalized' ? (
                   /* Pro: Personalized goals with body profile */
                   <div className="space-y-4">
                     {/* Unit toggle */}
@@ -419,7 +437,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                       <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5" /> Age <span className="text-destructive">*</span>
                       </label>
-                      <Input type="number" value={age} onChange={(e) => setAge(e.target.value)} placeholder="25"
+                      <Input aria-label="Age" type="number" value={age} onChange={(e) => setAge(e.target.value)} placeholder="25"
                         className="h-12 rounded-xl bg-secondary/50 border-0 text-lg" />
                     </motion.div>
 
@@ -431,13 +449,13 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                       </label>
                       {useImperial ? (
                         <div className="grid grid-cols-2 gap-2">
-                          <Input type="number" value={heightFeet} onChange={(e) => setHeightFeet(e.target.value)} placeholder="ft"
+                          <Input aria-label="Height feet" type="number" value={heightFeet} onChange={(e) => setHeightFeet(e.target.value)} placeholder="ft"
                             className="h-12 rounded-xl bg-secondary/50 border-0 text-lg" />
-                          <Input type="number" value={heightInches} onChange={(e) => setHeightInches(e.target.value)} placeholder="in"
+                          <Input aria-label="Height inches" type="number" value={heightInches} onChange={(e) => setHeightInches(e.target.value)} placeholder="in"
                             className="h-12 rounded-xl bg-secondary/50 border-0 text-lg" />
                         </div>
                       ) : (
-                        <Input type="number" value={heightCm} onChange={(e) => setHeightCm(e.target.value)} placeholder="cm"
+                        <Input aria-label="Height centimeters" type="number" value={heightCm} onChange={(e) => setHeightCm(e.target.value)} placeholder="cm"
                           className="h-12 rounded-xl bg-secondary/50 border-0 text-lg" />
                       )}
                     </motion.div>
@@ -448,7 +466,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                       <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                         <Scale className="w-3.5 h-3.5" /> Weight <span className="text-destructive">*</span>
                       </label>
-                      <Input type="number"
+                      <Input aria-label="Weight" type="number"
                         value={useImperial ? weightLbs : weightKg}
                         onChange={(e) => useImperial ? setWeightLbs(e.target.value) : setWeightKg(e.target.value)}
                         placeholder={useImperial ? 'lbs' : 'kg'}
@@ -513,7 +531,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                           {field.required && <span className="text-destructive text-xs">*</span>}
                         </div>
                         <Input
-                          type="number"
+                          aria-label={field.label} type="number"
                           value={field.value}
                           onChange={(e) => field.setter(e.target.value)}
                           placeholder={field.placeholder}
@@ -523,6 +541,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                     ))}
                   </div>
                 )}
+                <div className="mt-5 rounded-2xl border border-border p-4"><WaterGoalInput value={waterGoal} unit={waterUnit} onChange={setWaterGoalInput} onUnitChange={setWaterUnit} showCups /></div>
               </div>
 
               {/* Bottom action */}
@@ -530,9 +549,9 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                 <motion.div whileTap={{ scale: 0.96 }} transition={{ type: 'spring', damping: 15 }}>
                   <Button
                     onClick={handleSaveGoals}
-                    disabled={isPro ? !autoGoals : !calories.trim()}
+                    disabled={savingGoals || !validWater || (goalMode === 'personalized' ? !autoGoals : !validManual)}
                     className="w-full h-14 rounded-2xl font-bold shadow-neon gradient-primary cta-glow text-base">
-                    {isPro ? 'Apply Goals' : 'Save Goals'} <ChevronRight className="w-5 h-5 ml-1" />
+                    {savingGoals ? 'Saving…' : goalMode === 'personalized' ? 'Apply Goals' : 'Save Goals'} <ChevronRight className="w-5 h-5 ml-1" />
                   </Button>
                 </motion.div>
                 <button onClick={() => setStep(4)} className="w-full text-center text-sm text-muted-foreground/60 font-medium mt-3 py-1">

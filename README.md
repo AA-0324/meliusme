@@ -27,8 +27,15 @@ The product direction came from a research pass over the nutrition-tracking cate
 ### Local-first storage
 
 - **IndexedDB** (`idb`) holds meals, settings, goals, water intake, XP/streak state and the encryption keystore.
-- No cloud database or server-side copy of meal, photo, profile, goal, or nutrition data. The core experience works fully offline.
+- No cloud database or server-side copy of meal, photo, profile, goal, or nutrition data. Meal records stay local; live branded-food and barcode lookups need an internet connection. The bundled USDA catalog requires its first download and does not use a cloud database.
 - Optional reminders are the sole cloud-backed app preference: after explicit opt-in, Cloudflare stores the browser push subscription, its time zone, and an update timestamp so scheduled alerts can be delivered. No health or profile records are included. Disabling reminders requests deletion and unsubscribes the browser.
+
+### Food search and barcode scanning
+
+- Search 7,793 generic foods sourced from USDA FoodData Central SR Legacy, loaded on demand with source data preserved. Choose gram or listed serving portions and combine foods into a meal. Photos are optional.
+- Explicit online branded-food searches and barcode lookups send only the search term or barcode to Open Food Facts. That provider also receives ordinary connection information, such as your IP address. Meal logs, photos, profile details and goals are not sent.
+- USDA data is public domain; Open Food Facts data is provided under ODbL. Community-provided nutrition can be incomplete; check package labels. See the in-app source attribution.
+- Water values remain stored as 250 mL cup-equivalents so existing records are preserved, while the interface uses liters or US gallons and positive increments.
 
 ### Encryption
 

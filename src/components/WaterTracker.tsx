@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Droplets, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { AnimatedNumber } from '@/components/AnimatedNumber';
+import { cupsToVolume, volumeToCups, formatWater, waterUnitLabel, type WaterUnit } from '@/lib/water';
+import { toast } from 'sonner';
 import { useApp } from '@/contexts/AppContext';
 import confetti from 'canvas-confetti';
 import { todayKey } from '@/lib/date';
@@ -10,14 +11,22 @@ import { todayKey } from '@/lib/date';
 interface WaterTrackerProps {
   glasses: number;
   goal: number;
-  onIncrement: () => void;
+  onIncrement: (cups?: number) => Promise<void>;
 }
 
 const getConfettiKey = () => `melius-confetti-${todayKey()}`;
 const shownConfettiKeys = new Set<string>();
 
 export function WaterTracker({ glasses, goal, onIncrement }: WaterTrackerProps) {
-  const { animationsEnabled } = useApp();
+  const { animationsEnabled, settings } = useApp();
+  const unit: WaterUnit = settings.waterUnit || 'liters';
+  const [amount, setAmount] = useState('');
+  const [saving, setSaving] = useState(false);
+  const add = async (volume: number) => {
+    if (saving) return;
+    setSaving(true);
+    try { await onIncrement(volumeToCups(volume, unit)); setAmount(''); } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not save water. Try again.'); } finally { setSaving(false); }
+  };
   const progress = Math.min((glasses / goal) * 100, 100);
   const isComplete = glasses >= goal;
   const noMotion = !animationsEnabled;
@@ -55,7 +64,7 @@ export function WaterTracker({ glasses, goal, onIncrement }: WaterTrackerProps) 
           <div>
             <h3 className="font-semibold text-sm opacity-80 uppercase tracking-wide">Water</h3>
             <p className="text-3xl font-bold">
-              <AnimatedNumber value={glasses} /> <span className="text-lg font-medium opacity-70">/ {goal}</span>
+              {formatWater(glasses, unit)} <span className="text-lg font-medium opacity-70">/ {formatWater(goal, unit)} {waterUnitLabel(unit)}</span>
             </p>
           </div>
         </div>
@@ -67,8 +76,9 @@ export function WaterTracker({ glasses, goal, onIncrement }: WaterTrackerProps) 
           <Button
             size="icon"
             variant="ghost"
-            onClick={onIncrement}
-            disabled={isComplete}
+            aria-label="Add one cup of water"
+            onClick={() => add(cupsToVolume(1, unit))}
+            disabled={saving}
             className="w-12 h-12 rounded-xl bg-white/20 hover:bg-white/30 text-white disabled:opacity-30 disabled:hover:bg-white/20"
           >
             <Plus className="w-6 h-6" />
@@ -76,6 +86,11 @@ export function WaterTracker({ glasses, goal, onIncrement }: WaterTrackerProps) 
         </motion.div>
       </div>
 
+      <div className="grid grid-cols-3 gap-2 mb-3">{[1, 2, 4].map(cups => <button key={cups} disabled={saving} onClick={() => add(cupsToVolume(cups, unit))} className="rounded-lg bg-white/15 py-2 text-xs font-semibold disabled:opacity-40">+{formatWater(cups, unit)} {waterUnitLabel(unit)}</button>)}</div>
+      <form className="flex gap-2 mb-4" onSubmit={e => { e.preventDefault(); add(Number(amount)); }}>
+        <input aria-label={`Water amount (${waterUnitLabel(unit)})`} type="number" inputMode="decimal" min="0" step="any" placeholder={`Amount (${waterUnitLabel(unit)})`} value={amount} onChange={e => setAmount(e.target.value)} className="min-w-0 flex-1 rounded-lg bg-white/15 p-2 text-sm text-white placeholder:text-white/70" />
+        <button disabled={saving || !amount.trim() || !Number.isFinite(Number(amount)) || Number(amount) <= 0} className="rounded-lg bg-white/20 px-4 font-semibold text-sm disabled:opacity-40">{saving ? 'Saving…' : 'Add Water'}</button>
+      </form>
       <div className="h-2.5 bg-white/15 rounded-full overflow-hidden">
         <motion.div
           initial={{ width: 0 }}

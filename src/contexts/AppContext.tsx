@@ -8,6 +8,7 @@ import { initEncryption } from '@/lib/crypto';
 import { getEncryptedJSON, setEncryptedJSON, removeEncrypted, getEncrypted, setEncrypted, migrateAllToEncrypted } from '@/lib/encryptedStorage';
 import { getProEntitlementState } from '@/lib/revenuecat';
 import { EMPTY_ENTITLEMENT, resolveEffectivePro, nextPersistedProStatus, writeEntitlementCache, readEntitlementCache, resolveEntitlement, type EntitlementState } from '@/lib/entitlement';
+import { addWater, type WaterUnit } from '@/lib/water';
 import { todayKey } from '@/lib/date';
 import { getDailyTotals, addTotals } from '@/lib/nutrition';
 import { getGoalFeedback } from '@/lib/goalFeedback';
@@ -64,7 +65,7 @@ interface AppContextType {
   badges: Badge[];
   refreshStreak: () => void;
   todayWater: number;
-  incrementWater: () => void;
+  incrementWater: (cups?: number) => Promise<void>;
   setDarkMode: (enabled: boolean) => void;
   setPro: (enabled: boolean) => void;
   setTheme: (theme: string) => void;
@@ -72,8 +73,8 @@ interface AppContextType {
   setAnimationsEnabled: (enabled: boolean) => void;
   setAnimationLevel: (level: 'full' | 'reduced' | 'off') => void;
   setPersonalizedGoals: (enabled: boolean) => Promise<void>;
-  updateUserGoals: (goals: Partial<Goals>) => void;
-  setWaterGoal: (glasses: number) => void;
+  updateUserGoals: (goals: Partial<Goals>) => Promise<void>;
+  setWaterGoal: (glasses: number, unit?: WaterUnit) => Promise<void>;
   resetDailyData: () => Promise<void>;
   refreshMeals: () => Promise<void>;
   logMeal: (meal: Omit<Meal, 'id' | 'createdAt'>) => Promise<Meal>;
@@ -397,8 +398,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSettingsState(updated);
   }, []);
 
-  const setWaterGoalCb = useCallback(async (glasses: number) => {
-    const updated = await saveSettings({ waterGoal: glasses });
+  const setWaterGoalCb = useCallback(async (glasses: number, unit?: WaterUnit) => {
+    if (!Number.isFinite(glasses) || glasses <= 0) throw new Error('Enter a positive water goal.');
+    const updated = await saveSettings({ waterGoal: glasses, ...(unit ? { waterUnit: unit } : {}) });
     setSettingsState(updated);
   }, []);
 
@@ -483,10 +485,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [settings.waterGoal, settings.goals, isPro, getAwardedChallenges, markChallengeAwarded, showBottomToast]);
 
-  const incrementWater = useCallback(async () => {
-    const newValue = todayWater + 1;
+  const waterWritePending = useRef(false);
+  const incrementWater = useCallback(async (cups = 1) => {
+    if (waterWritePending.current) throw new Error('Water is still saving. Try again.');
+    const newValue = addWater(todayWater, cups);
+    waterWritePending.current = true;
+    try { await setWaterIntake(today, newValue); } finally { waterWritePending.current = false; }
     setTodayWater(newValue);
-    await setWaterIntake(today, newValue);
     if (newValue >= settings.waterGoal) {
       const key = `water_complete_${today}`;
       const flags = getGoalToastFlags(today);

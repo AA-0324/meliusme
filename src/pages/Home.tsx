@@ -117,6 +117,7 @@ export default function Home() {
               <Button onClick={() => setShowCamera(true)} className={`w-full h-14 text-base rounded-2xl gradient-primary hover:opacity-90 shadow-neon font-bold ${animationsEnabled ? 'cta-glow animate-shine' : ''}`}>
                 <Plus className={`w-5 h-5 mr-2 ${animationsEnabled ? 'animate-wiggle' : ''}`} />Log Meal
               </Button>
+              <Button variant="outline" onClick={() => { setCapturedPhoto(null); setShowMealForm(true); }} className="w-full h-11 mt-2 rounded-2xl">Log without photo</Button>
             </motion.div>
           </motion.div>
 

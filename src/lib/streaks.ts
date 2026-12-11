@@ -478,7 +478,7 @@ export function getDailyChallenges(
     switch (c.type) {
       case 'meals': progress = Math.min(mealCount, c.target); break;
       case 'water_goal': progress = waterCount >= waterGoal ? 1 : 0; break;
-      case 'water_half': progress = waterCount >= Math.ceil(waterGoal / 2) ? 1 : 0; break;
+      case 'water_half': progress = waterCount >= waterGoal / 2 ? 1 : 0; break;
       case 'breakfast': progress = hasBreakfast ? 1 : 0; break;
       case 'lunch': progress = hasLunch ? 1 : 0; break;
       case 'dinner': progress = hasDinner ? 1 : 0; break;

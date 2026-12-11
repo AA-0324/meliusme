@@ -17,6 +17,8 @@ import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { staggerContainer, fadeUp } from '@/lib/motion';
 import logo from '@/assets/meliusme-logo-new.png';
+import { WaterGoalInput } from '@/components/WaterGoalInput';
+import { cupsToVolume, volumeToCups, roundWater, type WaterUnit } from '@/lib/water';
 import { todayKey } from '@/lib/date';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -42,7 +44,8 @@ export default function Profile() {
   const [proteinGoal, setProteinGoal] = useState(settings.goals.protein?.toString() || '');
   const [fiberGoal, setFiberGoal] = useState(settings.goals.fiber?.toString() || '');
   const [sugarGoal, setSugarGoal] = useState(settings.goals.sugar?.toString() || '');
-  const [waterGoalInput, setWaterGoalInput] = useState(settings.waterGoal.toString());
+  const [waterUnit, setWaterUnit] = useState<WaterUnit>(settings.waterUnit || 'liters');
+  const [waterGoalInput, setWaterGoalInput] = useState(String(roundWater(cupsToVolume(settings.waterGoal, settings.waterUnit || 'liters'))));
   const [nameInput, setNameInput] = useState(userProfile?.name || '');
   const [isEditingName, setIsEditingName] = useState(false);
   const [showGoalConfirm, setShowGoalConfirm] = useState(false);
@@ -58,9 +61,10 @@ export default function Profile() {
     setProteinGoal((settings.goals.protein ?? 50).toString());
     setFiberGoal((settings.goals.fiber ?? 25).toString());
     setSugarGoal((settings.goals.sugar ?? 50).toString());
-    setWaterGoalInput(settings.waterGoal.toString());
+    setWaterUnit(settings.waterUnit || 'liters');
+    setWaterGoalInput(String(roundWater(cupsToVolume(settings.waterGoal, settings.waterUnit || 'liters'))));
     prevSugarRef.current = settings.goals.sugar?.toString() || '';
-  }, [settings.goals.calories, settings.goals.protein, settings.goals.fiber, settings.goals.sugar, settings.waterGoal]);
+  }, [settings.goals.calories, settings.goals.protein, settings.goals.fiber, settings.goals.sugar, settings.waterGoal, settings.waterUnit]);
 
   useEffect(() => {
     setPersonalizedGoalsEnabled(settings.personalizedGoals ?? false);
@@ -72,9 +76,9 @@ export default function Profile() {
       proteinGoal !== (settings.goals.protein?.toString() || '') ||
       fiberGoal !== (settings.goals.fiber?.toString() || '') ||
       sugarGoal !== (settings.goals.sugar?.toString() || '') ||
-      waterGoalInput !== settings.waterGoal.toString()
+      waterUnit !== (settings.waterUnit || 'liters') || Math.abs(volumeToCups(Number(waterGoalInput), waterUnit) - settings.waterGoal) > 0.0001
     );
-  }, [calorieGoal, proteinGoal, fiberGoal, sugarGoal, waterGoalInput, settings]);
+  }, [calorieGoal, proteinGoal, fiberGoal, sugarGoal, waterGoalInput, waterUnit, settings]);
 
   const hasBulkingConflict = useMemo(() => {
     if (bodyProfile?.goal !== 'bulking') return false;
@@ -89,8 +93,8 @@ export default function Profile() {
 
   const goalsBlank = !calorieGoal || !proteinGoal || !fiberGoal || !sugarGoal || !waterGoalInput;
 
-  const doSaveGoals = useCallback(() => {
-    if (goalsBlank) { toast.error('All goal fields are required.'); return; }
+  const doSaveGoals = useCallback(async () => {
+    if (goalsBlank || !Number.isFinite(Number(waterGoalInput)) || Number(waterGoalInput) <= 0) { toast.error('All goal fields are required, with a positive water goal.'); return; }
 
     const newSugar = parseInt(sugarGoal, 10);
     const oldSugar = settings.goals.sugar;
@@ -114,17 +118,19 @@ export default function Profile() {
       }
     }
 
-    updateUserGoals({
+    try {
+    await updateUserGoals({
       calories: parseInt(calorieGoal, 10) || 2000,
       protein: newProtein,
       fiber: newFiber,
       sugar: newSugar,
     });
-    setWaterGoal(parseInt(waterGoalInput, 10) || 8);
+    await setWaterGoal(volumeToCups(Number(waterGoalInput), waterUnit), waterUnit);
 
     // Delay "Goals saved" so feedback toasts are visible first
-    setTimeout(() => toast.success('Goals saved!'), 800);
-  }, [calorieGoal, proteinGoal, fiberGoal, sugarGoal, waterGoalInput, goalsBlank, settings.goals.sugar, settings.goals.protein, settings.goals.fiber, updateUserGoals, setWaterGoal]);
+    toast.success('Goals saved!');
+    } catch { toast.error('Could not save goals. Try again.'); }
+  }, [calorieGoal, proteinGoal, fiberGoal, sugarGoal, waterGoalInput, waterUnit, goalsBlank, settings.goals.sugar, settings.goals.protein, settings.goals.fiber, updateUserGoals, setWaterGoal]);
 
   const handleSaveGoals = () => {
     if (hasBulkingConflict) { setShowGoalConfirm(true); return; }
@@ -416,9 +422,7 @@ export default function Profile() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="water-goal" className="text-sm font-semibold">Water Goal (glasses)</Label>
-              <Input id="water-goal" type="number" inputMode="numeric" value={waterGoalInput}
-                onChange={(e) => setWaterGoalInput(e.target.value)} className="h-11 rounded-xl bg-secondary border-0" />
+              <WaterGoalInput value={waterGoalInput} unit={waterUnit} onChange={setWaterGoalInput} onUnitChange={setWaterUnit} />
             </div>
 
             <motion.div whileTap={{ scale: 0.97 }}>

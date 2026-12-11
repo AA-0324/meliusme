@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Tag, ChevronLeft, Flame, Beef, Apple, Candy, UtensilsCrossed, BookmarkPlus } from 'lucide-react';
+import { X, Tag, ChevronLeft, Flame, Beef, Apple, Candy, UtensilsCrossed, BookmarkPlus, Search, Barcode, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -16,6 +16,9 @@ import { validateNutrition, validateTag } from '@/lib/validation';
 import { toast } from 'sonner';
 import { TemplatePicker } from './TemplatePicker';
 import { MealTemplate } from '@/lib/proFeatures';
+import { totalIngredients, type MealIngredient } from '@/lib/foodApi';
+const FoodPicker = lazy(() => import('./FoodPicker'));
+
 import { todayKey, toDateKey } from '@/lib/date';
 
 interface MealFormProps {
@@ -58,6 +61,16 @@ const nutritionFields = [
 
 export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
   const { logMeal, isPro, hasProFeature, settings, meals } = useApp();
+  const [foodMode, setFoodMode] = useState<'search' | 'scan' | null>(null);
+  const [ingredients, setIngredients] = useState<MealIngredient[]>([]);
+  const applyIngredients = (items: MealIngredient[]) => {
+    setIngredients(items);
+    const totals = totalIngredients(items);
+    setCalories(String(Math.round(totals.calories * 10) / 10));
+    setProtein(String(Math.round(totals.protein * 10) / 10));
+    setFiber(String(Math.round(totals.fiber * 10) / 10));
+    setSugar(String(Math.round(totals.sugar * 10) / 10));
+  };
   const [showProModal, setShowProModal] = useState(false);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
@@ -73,6 +86,7 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleTemplateSelect = (template: MealTemplate) => {
+    setIngredients([]);
     setCalories(template.calories.toString());
     setProtein(template.protein?.toString() || '');
     setFiber(template.fiber?.toString() || '');
@@ -140,13 +154,13 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
     };
   }, [open]);
 
-  const showWarnings = useMemo(() => calories && parseInt(calories, 10) > 0, [calories]);
+  const showWarnings = useMemo(() => calories && parseFloat(calories) > 0, [calories]);
 
   const sanityValidation = useMemo(() => {
-    const cal = parseInt(calories, 10);
-    const prot = parseInt(protein, 10);
-    const fib = parseInt(fiber, 10);
-    const sug = parseInt(sugar, 10);
+    const cal = parseFloat(calories);
+    const prot = parseFloat(protein);
+    const fib = parseFloat(fiber);
+    const sug = parseFloat(sugar);
     if (!Number.isFinite(cal) || !Number.isFinite(prot) || !Number.isFinite(fib) || !Number.isFinite(sug)) return null;
     if (calories === '' || protein === '' || fiber === '' || sugar === '') return null;
     return validateNutrition(cal, prot, fib, sug, mealType);
@@ -163,12 +177,12 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
   const handleRemoveTag = (tag: string) => setTags(tags.filter((t) => t !== tag));
 
   const handleSubmit = async () => {
-    if (!photo || isSubmitting) return;
+    if (isSubmitting) return;
     if (!calories || !protein || !fiber || !sugar) { toast.error('Please fill out calories, protein, fiber, and sugar.'); return; }
-    const cal = parseInt(calories, 10);
-    const prot = parseInt(protein, 10);
-    const fib = parseInt(fiber, 10);
-    const sug = parseInt(sugar, 10);
+    const cal = parseFloat(calories);
+    const prot = parseFloat(protein);
+    const fib = parseFloat(fiber);
+    const sug = parseFloat(sugar);
     const validation = validateNutrition(cal, prot, fib, sug, mealType);
     if (!validation.valid) { toast.error(validation.errors[0]); return; }
     setIsSubmitting(true);
@@ -176,8 +190,9 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
     const date = toDateKey(now);
     const time = now.toTimeString().slice(0, 5);
     try {
-      await logMeal({ photo, calories: cal, protein: prot, fiber: fib, sugar: sug, mealType, date, time, tags: tags.length > 0 ? tags : undefined });
+      await logMeal({ photo: photo || '', ingredients: ingredients.length ? ingredients : undefined, calories: cal, protein: prot, fiber: fib, sugar: sug, mealType, date, time, tags: tags.length > 0 ? tags : undefined });
       onSuccess();
+      setIngredients([]);
       setCalories(''); setProtein(''); setFiber(''); setSugar(''); setTags([]);
     } catch (error) {
       console.error('Failed to log meal:', error);
@@ -205,7 +220,7 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 30 }} transition={{ type: 'spring', damping: 22, stiffness: 260 }} className="fixed inset-0 z-[100] bg-background flex flex-col overflow-hidden" style={{ overscrollBehavior: 'none' }}>
             {/* Hero photo header */}
             <div className="relative flex-shrink-0">
-              <div className="relative h-44 bg-black overflow-hidden">
+              <div className={`relative ${photo ? 'h-44 bg-black' : 'h-28 bg-primary/10'} overflow-hidden`}>
                 {photo && (
                   <motion.img 
                     src={photo} 
@@ -216,7 +231,7 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
                     className="w-full h-full object-cover" 
                   />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/30 to-background" />
+                {photo && <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/30 to-background" />}
                 
                 {/* Decorative floating particles */}
                 <motion.div 
@@ -235,8 +250,9 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
               <div className="absolute top-0 left-0 right-0 safe-top flex items-center justify-between px-4 pt-3">
                 <motion.button
                   whileTap={{ scale: 0.85 }}
+                  aria-label="Back from meal"
                   onClick={() => {
-                    const hasData = calories || protein || fiber || sugar || tags.length > 0;
+                    const hasData = calories || protein || fiber || sugar || tags.length > 0 || ingredients.length > 0;
                     if (hasData) {
                       setShowExitConfirm(true);
                     } else {
@@ -253,7 +269,7 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
                   className="flex items-center gap-2"
                 >
                   <UtensilsCrossed className="w-4 h-4 text-primary" />
-                  <h1 className="text-white font-bold text-base">Log Meal</h1>
+                  <h1 className={`${photo ? 'text-white' : 'text-foreground'} font-bold text-base`}>Log Meal</h1>
                 </motion.div>
                 <div className="w-9" />
               </div>
@@ -271,6 +287,18 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
 
             {/* Scrollable form content */}
             <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 pt-5 pb-4 space-y-5 isolate" style={{ overscrollBehavior: 'contain', touchAction: 'pan-y' }}>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" className="h-12 rounded-xl gap-2" onClick={() => setFoodMode('search')}><Search className="w-4 h-4" />Search Foods</Button>
+                <Button variant="outline" className="h-12 rounded-xl gap-2" onClick={() => setFoodMode('scan')}><Barcode className="w-4 h-4" />Scan Barcode</Button>
+              </div>
+              {ingredients.length > 0 && <section className="rounded-2xl border border-primary/20 bg-primary/5 p-4 space-y-3">
+                <h2 className="font-bold text-sm">Your Meal · {ingredients.length} foods</h2>
+                {ingredients.map(item => <div key={item.id} className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0"><p className="text-sm font-semibold">{item.name}</p><p className="text-xs text-muted-foreground">{Math.round(item.grams * 10) / 10}g · {item.calories} cal · {item.protein}g protein</p></div>
+                  <Button variant="ghost" size="icon" aria-label={`Remove ${item.name}`} onClick={() => applyIngredients(ingredients.filter(food => food.id !== item.id))}><Trash2 className="w-4 h-4" /></Button>
+                </div>)}
+                <p className="text-xs text-muted-foreground">Nutrition below is calculated from these foods. Add all foods before making manual adjustments.</p>
+              </section>}
               {/* Template picker button */}
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, type: 'spring', damping: 18 }}>
                 <Button
@@ -362,7 +390,7 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
                     <span className="font-bold text-sm">Calories</span>
                   </div>
                   <Input 
-                    type="number" inputMode="numeric" min="0" max="5000" 
+                    aria-label="Calories" type="number" inputMode="decimal" step="any" min="0" max="5000" 
                     value={calories}
                     onChange={(e) => setCalories(e.target.value)}
                     placeholder="0"
@@ -401,7 +429,7 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
                           <span className="font-bold text-[10px] uppercase tracking-wider">{field.label}</span>
                         </div>
                         <Input 
-                          type="number" inputMode="numeric" min="0" max={field.max}
+                          aria-label={field.label} type="number" inputMode="decimal" step="any" min="0" max={field.max}
                           value={values[field.key]}
                           onChange={(e) => setters[field.key](e.target.value)}
                           placeholder="0"
@@ -425,11 +453,11 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
               {/* Health warnings */}
               {showWarnings && (
                 <>
-                  <HealthWarning calories={parseInt(calories, 10) || 0} protein={protein ? parseInt(protein, 10) : undefined}
-                    fiber={fiber ? parseInt(fiber, 10) : undefined} sugar={sugar ? parseInt(sugar, 10) : undefined}
+                  <HealthWarning calories={parseFloat(calories) || 0} protein={protein ? parseFloat(protein) : undefined}
+                    fiber={fiber ? parseFloat(fiber) : undefined} sugar={sugar ? parseFloat(sugar) : undefined}
                     mealType={mealType} userGoals={userGoals} />
-                  <HealthPositive calories={parseInt(calories, 10) || 0} protein={protein ? parseInt(protein, 10) : undefined}
-                    fiber={fiber ? parseInt(fiber, 10) : undefined} sugar={sugar ? parseInt(sugar, 10) : undefined}
+                  <HealthPositive calories={parseFloat(calories) || 0} protein={protein ? parseFloat(protein) : undefined}
+                    fiber={fiber ? parseFloat(fiber) : undefined} sugar={sugar ? parseFloat(sugar) : undefined}
                     mealType={mealType} userGoals={userGoals} />
                 </>
               )}
@@ -547,10 +575,11 @@ export function MealForm({ open, photo, onClose, onSuccess }: MealFormProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep Editing</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { setShowExitConfirm(false); onClose(); setCalories(''); setProtein(''); setFiber(''); setSugar(''); setTags([]); }}>Discard</AlertDialogAction>
+            <AlertDialogAction onClick={() => { setShowExitConfirm(false); onClose(); setIngredients([]); setCalories(''); setProtein(''); setFiber(''); setSugar(''); setTags([]); }}>Discard</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {foodMode && <Suspense fallback={<div role="status" className="fixed inset-0 z-[211] bg-background flex items-center justify-center">Loading foods…</div>}><FoodPicker initialMode={foodMode} onClose={() => setFoodMode(null)} onAdd={item => applyIngredients([...ingredients, item])} /></Suspense>}
       <ProUpgradeModal open={showProModal} onClose={() => setShowProModal(false)} />
       <TemplatePicker
         open={showTemplatePicker}

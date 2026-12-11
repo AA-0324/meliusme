@@ -64,26 +64,26 @@ button,
 
 @layer base {
   :root {
-    --background: 220 20% 10%;
-    --foreground: 220 10% 96%;
+    --background: 0 0% 100%;
+    --foreground: 220 25% 12%;
 
-    --card: 220 20% 12%;
-    --card-foreground: 220 10% 96%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 25% 12%;
 
-    --popover: 220 20% 12%;
-    --popover-foreground: 220 10% 96%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 25% 12%;
 
     --primary: 152 76% 42%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 15% 16%;
-    --secondary-foreground: 220 10% 96%;
+    --secondary: 220 20% 96%;
+    --secondary-foreground: 220 25% 12%;
 
-    --muted: 220 15% 18%;
-    --muted-foreground: 220 10% 55%;
+    --muted: 220 20% 95%;
+    --muted-foreground: 220 12% 40%;
 
-    --accent: 152 50% 18%;
-    --accent-foreground: 152 76% 50%;
+    --accent: 152 50% 94%;
+    --accent-foreground: 152 76% 28%;
 
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 100%;
@@ -97,8 +97,8 @@ button,
     --water: 199 89% 48%;
     --water-foreground: 0 0% 100%;
 
-    --border: 220 15% 20%;
-    --input: 220 15% 20%;
+    --border: 220 16% 88%;
+    --input: 220 16% 88%;
     --ring: 152 76% 42%;
 
     --radius: 1rem;
@@ -151,7 +151,7 @@ button,
 
   /* Ocean Theme - Light */
   .theme-ocean {
-    --background: 200 25% 96%;
+    --background: 0 0% 100%;
     --foreground: 200 30% 10%;
     --card: 200 20% 100%;
     --card-foreground: 200 30% 10%;
@@ -193,7 +193,7 @@ button,
 
   /* Sunset Theme - Light */
   .theme-sunset {
-    --background: 20 25% 96%;
+    --background: 0 0% 100%;
     --foreground: 15 30% 10%;
     --card: 20 20% 100%;
     --card-foreground: 15 30% 10%;
